@@ -59,8 +59,12 @@ class PostProcessor:
         key = category or product
         index_prefix = self.config.index_map.get(key, self.config.default_index)
 
-        if not spl.strip().startswith("index=") and not spl.strip().startswith("`"):
-            return f"{index_prefix}\n| {spl}" if "|" in spl else f"{index_prefix} {spl}"
+        stripped = spl.strip()
+        # SplunkBackend always emits base search terms first (e.g. `field="x" | table ...`),
+        # never a leading pipe command — so the index prefix is always joined with a space.
+        # A later `| command` in the query is not a reason to insert a leading pipe.
+        if not stripped.startswith("index=") and not stripped.startswith("`") and not stripped.startswith("|"):
+            return f"{index_prefix} {spl}"
         return spl
 
     def _apply_field_map(self, spl: str) -> str:
